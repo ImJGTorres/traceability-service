@@ -1,6 +1,6 @@
 # traceability-service
 
-Microservicio de **trazabilidad** de la plazoleta de comidas. Guarda un registro por cada cambio de estado de un pedido y deja al cliente consultar el historial de **sus** pedidos. Base de datos **DynamoDB** (sin relaciones: la tabla se diseña según las consultas).
+Microservicio de **trazabilidad** de la plazoleta de comidas. Guarda un registro por cada cambio de estado de un pedido y deja al cliente consultar el historial de **sus** pedidos, con los segundos que pasó en cada estado. Base de datos **DynamoDB** (sin relaciones: la tabla se diseña según las consultas).
 
 ```
 food-court-service  --(HTTP + JWT)-->  traceability-service  -->  DynamoDB (tabla order_traces)
@@ -9,7 +9,20 @@ cliente             --(HTTP + JWT)-->  traceability-service
 
 Arquitectura hexagonal (`domain` / `application` / `infrastructure`), Spring Boot 3.5, Java 17, Gradle, Spring Security (JWT), Swagger. Puerto **8084**.
 
-Estado: en construcción (HU17). Los endpoints y el diseño de la tabla se documentan al cerrar la HU.
+## Endpoints
+
+| Método | Ruta | Quién | Respuestas |
+|---|---|---|---|
+| `POST` | `/api/v1/traces` | Token con rol `CLIENT` o `EMPLOYEE` | `201` sin cuerpo · `400` datos o cambio inválido · `401` · `403` |
+| `GET` | `/api/v1/traces/orders/{orderId}` | Solo `CLIENT` | `200` lista ordenada · `404` el pedido no tiene registros para ese cliente · `400` id no numérico · `401` · `403` |
+
+El `POST` lo llama `food-court-service` cada vez que un pedido cambia de estado. El `GET` devuelve solo los pedidos del cliente del token: un pedido ajeno responde `404`, igual que uno que no existe.
+
+Swagger: `http://localhost:8084/swagger-ui/index.html`
+
+## Tabla de DynamoDB
+
+`order_traces`: clave de partición `orderId` (N) y clave de ordenación `newStatus` (S). Un `Query` por `orderId` trae todo el historial del pedido. Como la clave de ordenación es el estado, registrar dos veces el mismo cambio **sobrescribe** el registro en lugar de duplicarlo. La tabla se crea sola al arrancar si no existe.
 
 ## Variables de entorno
 
@@ -21,7 +34,15 @@ Estado: en construcción (HU17). Los endpoints y el diseño de la tabla se docum
 | `TRACEABILITY_TABLE` | No (por defecto `order_traces`) | Nombre de la tabla. |
 | `TRACEABILITY_CREATE_TABLE` | No (por defecto `true`) | Crea la tabla al arrancar si no existe. |
 
-## Cómo correrlo
+Con `AWS_DYNAMODB_ENDPOINT` el servicio usa credenciales de mentira (`local`/`local`): no son secretos y no sirven en AWS real. **Nunca** se guardan claves de AWS en el repositorio.
+
+## Cómo correrlo con DynamoDB Local (sin cuenta de AWS)
+
+```
+docker run -d --name dynamodb-local -p 8000:8000 amazon/dynamodb-local -jar DynamoDBLocal.jar -sharedDb -inMemory
+```
+
+Con `-inMemory` los datos se pierden al reiniciar el contenedor. Después, con `JWT_SECRET` y `AWS_DYNAMODB_ENDPOINT=http://localhost:8000` definidos:
 
 ```
 .\gradlew bootRun
