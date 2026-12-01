@@ -1,0 +1,18 @@
+server:
+  port: 8084
+
+jwt:
+  secret: ${JWT_SECRET}
+
+aws:
+  region: ${AWS_REGION:us-east-1}
+  dynamodb:
+    endpoint: ${AWS_DYNAMODB_ENDPOINT:}
+
+traceability:
+  dynamodb:
+    table-name: ${TRACEABILITY_TABLE:order_traces}
+    create-table: ${TRACEABILITY_CREATE_TABLE:true}
+
+appDescription: "Pragma Powerup - Traceability"
+appVersion: "1.0.0"
