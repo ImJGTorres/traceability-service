@@ -6,6 +6,9 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.enhanced.dynamodb.model.CreateTableEnhancedRequest;
+import software.amazon.awssdk.enhanced.dynamodb.model.EnhancedGlobalSecondaryIndex;
+import software.amazon.awssdk.services.dynamodb.model.ProjectionType;
 import software.amazon.awssdk.services.dynamodb.model.ResourceNotFoundException;
 
 @Component
@@ -28,7 +31,12 @@ public class TraceTableInitializer {
         try {
             traceTable.describeTable();
         } catch (ResourceNotFoundException exception) {
-            traceTable.createTable();
+            traceTable.createTable(CreateTableEnhancedRequest.builder()
+                    .globalSecondaryIndices(EnhancedGlobalSecondaryIndex.builder()
+                            .indexName(TraceItem.RESTAURANT_INDEX)
+                            .projection(projection -> projection.projectionType(ProjectionType.ALL))
+                            .build())
+                    .build());
         }
     }
 }

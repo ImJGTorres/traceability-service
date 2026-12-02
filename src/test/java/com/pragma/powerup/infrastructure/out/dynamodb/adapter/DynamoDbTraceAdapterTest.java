@@ -8,7 +8,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import software.amazon.awssdk.core.pagination.sync.SdkIterable;
+import software.amazon.awssdk.enhanced.dynamodb.DynamoDbIndex;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
+import software.amazon.awssdk.enhanced.dynamodb.model.Page;
 import software.amazon.awssdk.enhanced.dynamodb.model.PageIterable;
 import software.amazon.awssdk.enhanced.dynamodb.model.QueryConditional;
 
@@ -53,6 +56,21 @@ class DynamoDbTraceAdapterTest {
         when(traceItemMapper.toModelList(List.of(item))).thenReturn(expectedTraces);
 
         List<TraceModel> result = dynamoDbTraceAdapter.findTracesByOrderId(ORDER_ID);
+
+        assertSame(expectedTraces, result);
+    }
+
+    @Test
+    void findTracesByRestaurantIdQueriesTheRestaurantIndexAndReturnsTheMappedTraces() {
+        TraceItem item = new TraceItem();
+        DynamoDbIndex<TraceItem> restaurantIndex = org.mockito.Mockito.mock(DynamoDbIndex.class);
+        SdkIterable<Page<TraceItem>> pages = () -> List.of(Page.create(List.of(item))).iterator();
+        when(traceTable.index("restaurant-index")).thenReturn(restaurantIndex);
+        when(restaurantIndex.query(any(QueryConditional.class))).thenReturn(pages);
+        List<TraceModel> expectedTraces = List.of(new TraceModel());
+        when(traceItemMapper.toModelList(List.of(item))).thenReturn(expectedTraces);
+
+        List<TraceModel> result = dynamoDbTraceAdapter.findTracesByRestaurantId(1L);
 
         assertSame(expectedTraces, result);
     }

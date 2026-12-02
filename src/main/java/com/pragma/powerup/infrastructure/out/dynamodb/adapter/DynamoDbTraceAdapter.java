@@ -27,4 +27,13 @@ public class DynamoDbTraceAdapter implements ITracePersistencePort {
         QueryConditional query = QueryConditional.keyEqualTo(Key.builder().partitionValue(orderId).build());
         return traceItemMapper.toModelList(traceTable.query(query).items().stream().toList());
     }
+
+    @Override
+    public List<TraceModel> findTracesByRestaurantId(Long restaurantId) {
+        QueryConditional query = QueryConditional.keyEqualTo(Key.builder().partitionValue(restaurantId).build());
+        List<TraceItem> items = traceTable.index(TraceItem.RESTAURANT_INDEX).query(query).stream()
+                .flatMap(page -> page.items().stream())
+                .toList();
+        return traceItemMapper.toModelList(items);
+    }
 }

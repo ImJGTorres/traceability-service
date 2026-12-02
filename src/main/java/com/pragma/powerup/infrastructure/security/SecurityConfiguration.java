@@ -14,8 +14,10 @@ public class SecurityConfiguration {
 
     private static final String CLIENT_ROLE = "CLIENT";
     private static final String EMPLOYEE_ROLE = "EMPLOYEE";
+    private static final String OWNER_ROLE = "OWNER";
     private static final String TRACES_URL = "/api/v1/traces";
     private static final String ORDER_TRACES_URL = "/api/v1/traces/orders/*";
+    private static final String EFFICIENCY_URL = "/api/v1/traces/restaurants/*/efficiency";
     private static final String ERROR_URL = "/error";
     private static final String[] SWAGGER_URLS = {"/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"};
 
@@ -32,6 +34,7 @@ public class SecurityConfiguration {
                         .requestMatchers(ERROR_URL).permitAll()
                         .requestMatchers(HttpMethod.POST, TRACES_URL).hasAnyRole(CLIENT_ROLE, EMPLOYEE_ROLE)
                         .requestMatchers(HttpMethod.GET, ORDER_TRACES_URL).hasRole(CLIENT_ROLE)
+                        .requestMatchers(HttpMethod.GET, EFFICIENCY_URL).hasRole(OWNER_ROLE)
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenParser),
                         UsernamePasswordAuthenticationFilter.class);
