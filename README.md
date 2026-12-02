@@ -15,7 +15,6 @@ Arquitectura hexagonal (`domain` / `application` / `infrastructure`), Spring Boo
 |---|---|---|---|
 | `POST` | `/api/v1/traces` | Token con rol `CLIENT` o `EMPLOYEE` | `201` sin cuerpo · `400` datos o cambio inválido · `401` · `403` |
 | `GET` | `/api/v1/traces/orders/{orderId}` | Solo `CLIENT` | `200` lista ordenada · `404` el pedido no tiene registros para ese cliente · `400` id no numérico · `401` · `403` |
-
 | `GET` | `/api/v1/traces/restaurants/{restaurantId}/efficiency` | Solo `OWNER` | `200` pedidos entregados con su tiempo total y ranking del tiempo medio por empleado (el más rápido primero; listas vacías si no hay entregas) · `400` · `401` · `403` |
 
 El `POST` lo llama `food-court-service` cada vez que un pedido cambia de estado. El `GET` devuelve solo los pedidos del cliente del token: un pedido ajeno responde `404`, igual que uno que no existe.
